@@ -127,3 +127,37 @@ The filter checks the stub pattern before patching; an unknown stub causes it to
 ## 7. Raw data and reproducibility
 
 The timing logs, Frida JSON results and screenshots are not part of this repository. The numbers above are transcribed from them. The measurement code used to generate the native fix is in <code>src/</code>; the test method is described above. Kernel addresses and offsets are build-specific. The DLL verifies the expected syscall stub at install time rather than assuming it.
+
+## 8. Persistent watcher
+
+The persistent mode was added on 2026-12-16 (same Windows 10 22H2 x64 build 19045.5854 test machine). It is a small native watcher, **TmNoA11yWatch.exe**, installed with a Task Scheduler logon task. Its source is in <code>src/TmNoA11yWatch.c</code> and the installer/uninstaller are in <code>scripts/</code>.
+
+### What the installer creates
+
+- Files under `C:\Program Files\TmNoA11y`: `TmNoA11yWatch.exe`, `tm_accessibility_filter.dll`, `TmNoA11y.exe`, `Run_TmNoA11y.cmd`, `LICENSE`, and a marker file. Logs (`tm_a11y_watch.log`, `tm_a11y_hook.log`) are written there by the elevated processes.
+- One Task Scheduler task named <code>TmNoA11yWatcher</code> for the installing user: trigger **At logon**, principal **Interactive / highest run level**, action `C:\Program Files\TmNoA11y\TmNoA11yWatch.exe`. The task settings read back from Task Scheduler were: execution time limit `PT0S` (unlimited), multiple instances `IgnoreNew`, restart count 3 with a 1-minute interval, start when available, allowed on battery. The task was started immediately by the installer.
+- The watcher calls `FindWindowW(L"TaskManagerWindow", NULL)` every 100 ms, gets the window's PID and checks it is in the watcher's own session. It then verifies via `QueryFullProcessImageNameW` that the image is `%SystemRoot%\System32\taskmgr.exe` before injecting. If the filter DLL is already loaded in that process, it records that and does not inject again.
+
+### Close / reopen test
+
+The installed watcher was already running (PID 29308) with Task Manager closed and reopened twice from an elevated test harness. Each new Task Manager had a new PID and the installed DLL was injected into it:
+
+| Cycle | New Task Manager PID | Window found after launch | Injected after window found | New `tm_a11y_hook.log` line |
+|---:|---:|---:|---:|---|
+| 1 | 25444 | 118 ms | 14 ms | `installed ... syscallnum=0x102d` |
+| 2 | 26520 | 76 ms | 1 ms | `installed ... syscallnum=0x102d` |
+
+For each reopen the watcher logged `injected filter into Task Manager pid=...`; the DLL logged one new installed line with `syscallnum=0x102d`. The watcher also logged the previous Task Manager PID closing. The timings used the same synthetic click and `WM_NULL` response probe as section 5 (values are milliseconds from the start of the click routine to the first successful probe):
+
+| Reopened instance | Processes → Performance (2 runs) | Performance → Processes (2 runs) |
+|---|---:|---:|
+| 1 (PID 25444) | 449, 459 | 458, 447 |
+| 2 (PID 26520) | 461, 457 | 446, 446 |
+
+The top lines of screenshots OCRed after the switches contained CPU / memory labels after clicking Performance and process-list headers (`名称`, `用户`, `服务`) after clicking Processes, confirming the page really changed.
+
+### Idle overhead and install/uninstall checks
+
+- With the watcher polling every 100 ms and a Task Manager window open, a 10.016 s interval showed a **0 ms** increase in TotalProcessorTime and about **4.2 MB** working set. The window-polling approach replaced an earlier trial with `EnumProcesses` that used ~4.8% of one core; that trial was removed.
+- Uninstall_TmNoA11y.ps1 stops and unregisters the task and stops the watcher; before deleting files it closes a running Task Manager because the injected DLL is loaded into that process and would otherwise lock the file. The self-elevating `Uninstall_TmNoA11y.cmd` wrapper (which runs the PowerShell script elevated) was tried with Task Manager open: Task Manager closed and the install directory was removed. Re-running the installer recreated everything. After reinstall, a fresh Task Manager (PID 3488, started via `start` from cmd) was injected ~2 ms after the watcher logged the window found; a later run through the `Install_TmNoA11y.cmd` self-elevation wrapper injected new PID 26872 within 40 ms of logging its window found. The logs showed the expected fresh `installed ... syscallnum=0x102d` lines.
+- An actual sign-out / sign-in cycle was **not** exercised in this session. The AtLogOn trigger, current-user principal, Interactive logon type, highest run level and task action were read back from Task Scheduler after installation; the task was started on demand for the tests. If the watcher is stopped, new Task Manager instances are not injected until it is restarted.

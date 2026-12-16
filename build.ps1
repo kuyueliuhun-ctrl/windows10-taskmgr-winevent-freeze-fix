@@ -21,6 +21,12 @@ if ($LASTEXITCODE -ne 0) { throw 'DLL build failed' }
 & $gcc -O2 -s -static-libgcc -municode -o (Join-Path $dist 'TmNoA11y.exe') (Join-Path $root 'src\TmNoA11y.c') -luser32
 if ($LASTEXITCODE -ne 0) { throw 'EXE build failed' }
 
-Copy-Item -LiteralPath (Join-Path $root 'scripts\Run_TmNoA11y.cmd') -Destination (Join-Path $dist 'Run_TmNoA11y.cmd') -Force
+& $gcc -O2 -s -static-libgcc -municode -mwindows -o (Join-Path $dist 'TmNoA11yWatch.exe') (Join-Path $root 'src\TmNoA11yWatch.c')
+if ($LASTEXITCODE -ne 0) { throw 'Watcher EXE build failed' }
+
+foreach ($name in @('Run_TmNoA11y.cmd', 'Install_TmNoA11y.cmd', 'Install_TmNoA11y.ps1', 'Uninstall_TmNoA11y.cmd', 'Uninstall_TmNoA11y.ps1')) {
+    Copy-Item -LiteralPath (Join-Path $root "scripts\$name") -Destination (Join-Path $dist $name) -Force
+}
+Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination (Join-Path $dist 'LICENSE') -Force
 Write-Host 'Built into dist:'
 Get-ChildItem -LiteralPath $dist | Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize
