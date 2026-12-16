@@ -166,6 +166,8 @@ Alternatively run <code>build.bat</code>. Outputs are written to <code>dist\</co
 
 A short, chronological write-up of how the investigation unfolded — including the wrong turns and the questions that changed our mind — is in [docs/INVESTIGATION_LOG.md](docs/INVESTIGATION_LOG.md).
 
+A shareable Chinese article based on this investigation is in [docs/ARTICLE.zh-CN.md](docs/ARTICLE.zh-CN.md).
+
 Method summary: ETW CPU sampling with stack walking, a native live kernel dump inspected while the UI thread was spinning, and user-mode Frida call counting against <code>win32u!NtUserNotifyWinEvent</code>. The exact per-call node multiplier is still unconfirmed; see [docs/EVIDENCE.md](docs/EVIDENCE.md) for numbers, open questions and the original offsets.
 
 ## License
@@ -173,3 +175,10 @@ Method summary: ETW CPU sampling with stack walking, a native live kernel dump i
 MIT. See [LICENSE](LICENSE).
 
 This is an independent, unofficial project. Microsoft, Windows, and Task Manager are trademarks of Microsoft Corporation. No affiliation or endorsement is implied.
+
+## Contributors
+
+- **kuyueliuhun-ctrl** — project author and maintainer.
+- **[DeepSeek Harness (dsh)](https://github.com/deepseek-ai/deepseek-harness)** — AI coding agent used for investigation, experiments, implementation and documentation.
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
