@@ -1,0 +1,6 @@
+dist/
+*.log
+*.o
+*.obj
+*.pdb
+*.zip
