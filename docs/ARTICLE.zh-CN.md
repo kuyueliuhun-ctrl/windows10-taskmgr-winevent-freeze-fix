@@ -1,6 +1,8 @@
 # Windows 10 任务管理器切换标签页卡顿 5～14 秒？从 WinEvent 追到 win32k，我做了个约 0.45 秒的开源修复
 
 > 测试环境：Windows 10 22H2 x64，build 19045.5854，16 逻辑处理器，32 GB 内存。下文没有特别说明的数字，都来自这台测试机。
+>
+> 2026-12-16 更新：v1.1.0 已加入可选的“常驻模式”：安装一次后，每次重新打开任务管理器都会自动注入，不再需要手动运行启动器。下文第 5 节的“常驻模式”是这次新增的内容。
 
 ## 先说结论
 
@@ -98,7 +100,7 @@ Taskmgr!WdcMonitor::OnTabSwitch
 
 ### 重开任务管理器也不用再点脚本：常驻模式
 
-上面的手动启动器有个体验问题：每次重开任务管理器，都要重新运行一次。现在仓库里多了一个可选的**常驻模式**：
+上面的手动启动器有个体验问题：每次重开任务管理器，都要重新运行一次。v1.1.0 新增了一个可选的**常驻模式**：
 
 - 双击 `Install_TmNoA11y.cmd`，同意一次 UAC。脚本会把文件复制到 `C:\Program Files\TmNoA11y`，注册当前用户的登录计划任务 `TmNoA11yWatcher`（最高权限）并立即启动监视器；
 - 监视器每 100 ms 看一眼任务管理器窗口是否出现，确认它在当前会话、进程映像是 `System32\taskmgr.exe` 后，自动注入 DLL。关掉任务管理器、从任意入口重开，都不需要再运行启动器；
@@ -115,7 +117,7 @@ Taskmgr!WdcMonitor::OnTabSwitch
 | 性能 → 进程 | 首次 6.34 秒；反复后 11.6–14.5 秒 | 0.451–0.456 秒 |
 | 详细信息 ↔ 性能（对照） | 0.446–0.455 秒 | 本来就不受影响 |
 
-修复后的数字覆盖两种使用方式：给已打开的任务管理器注入 DLL，以及由启动器新开任务管理器。每次切页前后都用了截图 + OCR 确认页面确实换过去了，避免把“点击没生效”误判成“变快了”。启动器和原生 Hook 的代码及构建脚本都在仓库里，可自行编译。
+上表的“修复后”覆盖给已打开的任务管理器注入 DLL、以及由启动器新开任务管理器两种方式。常驻模式在两次关闭→重开的测试里，新实例自动注入后的切页时间为 **446–461 ms**，详见上文。每次切页前后都用了截图 + OCR 确认页面确实换过去了，避免把“点击没生效”误判成“变快了”。启动器、监视器和原生 Hook 的代码及构建脚本都在仓库里，可自行编译。
 
 ## 7. 适用边界：哪些人不要用
 
@@ -140,7 +142,7 @@ Taskmgr!WdcMonitor::OnTabSwitch
 - 为什么平均每次通知会留下约 8 个待处理节点？可能是每个匹配的 WinEvent hook/接收者各一条，但未证实。
 - 两轮 Frida 的计数（8,735 和 9,142），以及“全丢弃”那一轮只记到 1,277 次调用的差异，还没有完全解释。
 - 没有验证 Windows 11 或其他 build。希望有条件的读者帮忙复现，Issue 里附上系统版本和 `tm_a11y_hook.log`。
-- 常驻模式已经实测更多次关闭→重开，但完整的注销→重新登录流程没有在本轮实际走一遍；只回读确认了计划任务配置为“登录时触发、最高权限”。
+- 常驻模式已实测两次关闭→重开（均自动注入），但完整的注销→重新登录流程没有在本轮实际走一遍；只回读确认了计划任务配置为“登录时触发、最高权限”。
 
 ## 仓库与 Release
 
@@ -148,10 +150,10 @@ Taskmgr!WdcMonitor::OnTabSwitch
 
 https://github.com/kuyueliuhun-ctrl/windows10-taskmgr-winevent-freeze-fix
 
-- 最新 Release（ZIP / 二进制 / SHA256SUMS）：
-  https://github.com/kuyueliuhun-ctrl/windows10-taskmgr-winevent-freeze-fix/releases/latest
-- 完整测量方法、数字和未解问题：
-  https://github.com/kuyueliuhun-ctrl/windows10-taskmgr-winevent-freeze-fix/blob/main/docs/EVIDENCE.md
+- Release v1.1.0（ZIP / 二进制 / 安装脚本 / SHA256SUMS）：
+  https://github.com/kuyueliuhun-ctrl/windows10-taskmgr-winevent-freeze-fix/releases/tag/v1.1.0
+- 完整测量方法、数字和未解问题（第 8 节为常驻模式）：
+  https://github.com/kuyueliuhun-ctrl/windows10-taskmgr-winevent-freeze-fix/blob/main/docs/EVIDENCE.md#8-persistent-watcher
 - 中文版发现流水账：
   https://github.com/kuyueliuhun-ctrl/windows10-taskmgr-winevent-freeze-fix/blob/main/docs/INVESTIGATION_LOG.zh-CN.md
 
