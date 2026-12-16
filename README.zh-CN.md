@@ -164,6 +164,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 ## 证据说明
 
+这次调查的发现过程流水账（包括走过的弯路和怀疑的转折点）见 [docs/INVESTIGATION_LOG.zh-CN.md](docs/INVESTIGATION_LOG.zh-CN.md)。
+
 方法概要：带调用栈的 ETW CPU 采样、在 UI 线程自旋时抓取的 native live kernel dump，以及针对 <code>win32u!NtUserNotifyWinEvent</code> 的用户态 Frida 调用计数。每次调用对应约 8 个链表节点这一倍数仍未最终证实；具体数字、未解问题和原始偏移见 [docs/EVIDENCE.md](docs/EVIDENCE.md)。
 
 ## 许可证

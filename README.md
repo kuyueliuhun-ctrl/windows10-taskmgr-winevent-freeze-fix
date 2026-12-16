@@ -164,6 +164,8 @@ Alternatively run <code>build.bat</code>. Outputs are written to <code>dist\</co
 
 ## Evidence notes
 
+A short, chronological write-up of how the investigation unfolded — including the wrong turns and the questions that changed our mind — is in [docs/INVESTIGATION_LOG.md](docs/INVESTIGATION_LOG.md).
+
 Method summary: ETW CPU sampling with stack walking, a native live kernel dump inspected while the UI thread was spinning, and user-mode Frida call counting against <code>win32u!NtUserNotifyWinEvent</code>. The exact per-call node multiplier is still unconfirmed; see [docs/EVIDENCE.md](docs/EVIDENCE.md) for numbers, open questions and the original offsets.
 
 ## License

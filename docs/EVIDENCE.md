@@ -2,6 +2,8 @@
 
 This document summarizes the measurements behind the README. All numbers below were collected from one Windows 10 22H2 x64 test machine (build **19045.5854**, 16 logical processors, 32 GB RAM). Offsets are relative to function starts and apply to that build; addresses themselves change between boots due to ASLR.
 
+For a short chronological narrative of the investigation, see [INVESTIGATION_LOG.md](INVESTIGATION_LOG.md) (English) and [INVESTIGATION_LOG.zh-CN.md](INVESTIGATION_LOG.zh-CN.md) (Chinese).
+
 ## 1. Methods
 
 - **ETW stack sampling**: xperf capture with process/thread, loader, profile, context-switch and dispatcher events, plus stack walking of sampled IPs. Exported with stack data and analyzed with WPA/xperf tooling and Python scripts.
